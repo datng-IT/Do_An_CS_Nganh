@@ -1,8 +1,11 @@
-﻿namespace MoPhongThangMay.MoHinh
+﻿using MoPhongThangMay.LapLich;
+
+namespace MoPhongThangMay.MoHinh
 {
     /// <summary>
-    /// Một cabin thang máy (bản Tuần 1: mới có dữ liệu và quản lý điểm dừng/hành khách).
-    /// Tuần 2 sẽ bổ sung máy trạng thái CapNhat() và điều khiển cửa.
+    /// Một cabin thang máy. Hoạt động theo máy trạng thái:
+    /// DungYen → DangChay → DangMoCua → CuaMo → DangDongCua → DungYen.
+    /// Việc chọn tầng đến và quyết định dừng được giao cho IThuatToanDieuKhien (Strategy pattern).
     /// </summary>
     public class ThangMay
     {
@@ -12,6 +15,7 @@
 
         private readonly List<YeuCau> _diemDung = new List<YeuCau>();
         private readonly List<HanhKhach> _khach = new List<HanhKhach>();
+        private double _demGiuCua;
 
         public ThangMay(int ma, int soTang, int sucChua, double tocDo = 1.0)
         {
@@ -21,10 +25,14 @@
             TocDo = tocDo;
         }
 
+        /// <summary>Sự kiện phát ra khi cửa vừa mở hẳn ở một tầng (để bộ điều khiển cho khách ra/vào).</summary>
+        public event Action<ThangMay, int> CuaDaMo;
+
         public int Ma { get; }
         public int SoTang { get; }
         public int SucChua { get; }
         public double TocDo { get; }  // tầng / giây
+
         /// <summary>Vị trí theo đơn vị tầng (số thực, ví dụ 2.5 là giữa tầng 3 và tầng 4).</summary>
         public double ViTri { get; private set; }
         public HuongDi HuongDi { get; set; } = HuongDi.KhongCo;
@@ -87,6 +95,119 @@
             var dsRa = _khach.Where(p => p.TangDen == tang).ToList();
             foreach (var p in dsRa) _khach.Remove(p);
             return dsRa;
+        }
+
+        // ===================== Điều khiển cửa =====================
+
+        /// <summary>Giữ cửa mở thêm (khi có khách mới bước vào).</summary>
+        public void GiuCua()
+        {
+            if (TrangThai == TrangThaiThang.CuaMo) _demGiuCua = ThoiGianGiuCua;
+        }
+
+        /// <summary>Mở lại cửa khi đang đóng (giống bấm nút mở cửa / cảm biến cửa).</summary>
+        public void MoLaiCua()
+        {
+            if (TrangThai == TrangThaiThang.DangDongCua) TrangThai = TrangThaiThang.DangMoCua;
+        }
+
+        // ===================== Vòng lặp mô phỏng =====================
+
+        /// <summary>Cập nhật trạng thái thang sau khoảng thời gian dt (giây).</summary>
+        public void CapNhat(double dt, IThuatToanDieuKhien thuatToan)
+        {
+            switch (TrangThai)
+            {
+                case TrangThaiThang.DungYen:
+                    CapNhatKhiDungYen(thuatToan);
+                    break;
+
+                case TrangThaiThang.DangChay:
+                    CapNhatKhiDangChay(dt, thuatToan);
+                    break;
+
+                case TrangThaiThang.DangMoCua:
+                    DoMoCua += dt / ThoiGianDongMoCua;
+                    if (DoMoCua >= 1)
+                    {
+                        DoMoCua = 1;
+                        TrangThai = TrangThaiThang.CuaMo;
+                        _demGiuCua = ThoiGianGiuCua;
+                        SoLanDung++;
+                        // Các yêu cầu tại tầng này đã được phục vụ
+                        _diemDung.RemoveAll(s => s.Tang == TangHienTai);
+                        CuaDaMo?.Invoke(this, TangHienTai);
+                    }
+                    break;
+
+                case TrangThaiThang.CuaMo:
+                    _demGiuCua -= dt;
+                    if (_demGiuCua <= 0) TrangThai = TrangThaiThang.DangDongCua;
+                    break;
+
+                case TrangThaiThang.DangDongCua:
+                    DoMoCua -= dt / ThoiGianDongMoCua;
+                    if (DoMoCua <= 0)
+                    {
+                        DoMoCua = 0;
+                        TrangThai = TrangThaiThang.DungYen;
+                    }
+                    break;
+            }
+        }
+
+        private void CapNhatKhiDungYen(IThuatToanDieuKhien thuatToan)
+        {
+            int? tangDich = thuatToan.ChonTangDich(this);
+            if (tangDich == null)
+            {
+                HuongDi = HuongDi.KhongCo;
+                return;
+            }
+
+            int t = tangDich.Value;
+            if (t == TangHienTai)
+            {
+                // Có yêu cầu ngay tại tầng hiện tại → mở cửa
+                if (CoDiemDungTai(t)) TrangThai = TrangThaiThang.DangMoCua;
+                return;
+            }
+
+            HuongDi = t > ViTri ? HuongDi.Len : HuongDi.Xuong;
+            TrangThai = TrangThaiThang.DangChay;
+        }
+
+        private void CapNhatKhiDangChay(double dt, IThuatToanDieuKhien thuatToan)
+        {
+            double buoc = TocDo * dt;
+            int tangKe;
+
+            if (HuongDi == HuongDi.Len)
+            {
+                tangKe = (int)Math.Floor(ViTri + SaiSo) + 1;   // tầng kế tiếp phía trên
+                if (tangKe > TangCaoNhat) { ViTri = TangCaoNhat; TrangThai = TrangThaiThang.DungYen; return; }
+                if (ViTri + buoc < tangKe) { ViTri += buoc; TongQuangDuong += buoc; return; }
+            }
+            else if (HuongDi == HuongDi.Xuong)
+            {
+                tangKe = (int)Math.Ceiling(ViTri - SaiSo) - 1; // tầng kế tiếp phía dưới
+                if (tangKe < 0) { ViTri = 0; TrangThai = TrangThaiThang.DungYen; return; }
+                if (ViTri - buoc > tangKe) { ViTri -= buoc; TongQuangDuong += buoc; return; }
+            }
+            else
+            {
+                TrangThai = TrangThaiThang.DungYen;
+                return;
+            }
+
+            // Đã tới đúng tầng "tangKe"
+            TongQuangDuong += Math.Abs(tangKe - ViTri);
+            ViTri = tangKe;
+
+            if (thuatToan.CoDungTai(this, tangKe))
+                TrangThai = TrangThaiThang.DangMoCua;
+            else if (tangKe == 0 || tangKe == TangCaoNhat)
+                TrangThai = TrangThaiThang.DungYen; // chạm đầu/cuối giếng thang → dừng để chọn lại hướng
         }
     }
 }
