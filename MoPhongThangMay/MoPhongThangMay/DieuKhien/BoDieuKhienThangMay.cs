@@ -1,5 +1,6 @@
 ﻿using MoPhongThangMay.MoHinh;
 using MoPhongThangMay.LapLich;
+using MoPhongThangMay.AmThanh;
 
 namespace MoPhongThangMay.DieuKhien
 {
@@ -21,12 +22,18 @@ namespace MoPhongThangMay.DieuKhien
             _ngauNhien = hatGiong.HasValue ? new Random(hatGiong.Value) : new Random();
 
             foreach (var e in ToaNha.CacThang)
+            {
                 e.CuaDaMo += XuLyKhiCuaMo;
+                e.DoiTrangThai += XuLyDoiTrangThai;
+            }
         }
 
         public event Action<string> CoThongBao;
 
         public ToaNha ToaNha { get; }
+
+        /// <summary>Bộ phát âm báo cửa thang (để null nếu không dùng âm thanh).</summary>
+        public BoPhatAmThanh BoAmThanh { get; set; }
         public IThuatToanDieuKhien ThuatToan { get; set; }
         public ThongKe ThongKe { get; } = new ThongKe();
         public double ThoiGianMoPhong { get; private set; }
@@ -205,6 +212,15 @@ namespace MoPhongThangMay.DieuKhien
             double chiPhi = quangDuong / e.TocDo + e.DiemDung.Count * thoiGianDung;
             if (e.DaDay) chiPhi += 1000; // tránh giao cho thang đã đầy
             return chiPhi;
+        }
+
+        // ===================== Âm báo cửa =====================
+
+        private void XuLyDoiTrangThai(ThangMay e, TrangThaiThang cu, TrangThaiThang moi)
+        {
+            if (BoAmThanh == null) return;
+            if (moi == TrangThaiThang.DangMoCua) BoAmThanh.PhatMoCua();
+            else if (moi == TrangThaiThang.DangDongCua) BoAmThanh.PhatDongCua();
         }
 
         // ===================== Khách ra / vào =====================

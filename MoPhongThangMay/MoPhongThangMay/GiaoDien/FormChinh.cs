@@ -3,6 +3,7 @@ using System.Diagnostics;
 using MoPhongThangMay.DieuKhien;
 using MoPhongThangMay.MoHinh;
 using MoPhongThangMay.LapLich;
+using MoPhongThangMay.AmThanh;
 
 namespace MoPhongThangMay.GiaoDien
 {
@@ -32,6 +33,8 @@ namespace MoPhongThangMay.GiaoDien
         private CheckBox _chkTuSinh;
         private TrackBar _trkTocDo;
         private ListBox _lstNhatKy;
+        private CheckBox _chkAmThanh;
+        private readonly BoPhatAmThanh _amThanh = new BoPhatAmThanh();
 
         public FormChinh()
         {
@@ -88,7 +91,7 @@ namespace MoPhongThangMay.GiaoDien
             bangBen.Controls.Add(grpThuatToan);
 
             // --- Điều khiển mô phỏng ---
-            var grpChay = TaoNhom("Điều khiển mô phỏng", 236);
+            var grpChay = TaoNhom("Điều khiển mô phỏng", 262);
             _btnChayDung = new Button { Text = "▶ Bắt đầu", Location = new Point(12, 24), Size = new Size(134, 30) };
             _btnChayDung.Click += (s, e) => BatTatChay();
             var btnThemKhach = new Button { Text = "+1 hành khách", Location = new Point(152, 24), Size = new Size(134, 30) };
@@ -111,7 +114,10 @@ namespace MoPhongThangMay.GiaoDien
             _trkTocDo = new TrackBar { Location = new Point(8, 180), Width = 282, Minimum = 1, Maximum = 10, Value = 1, TickFrequency = 1 };
             _trkTocDo.ValueChanged += (s, e) => _lblTocDo.Text = $"Tốc độ mô phỏng: x{_trkTocDo.Value}";
 
-            grpChay.Controls.AddRange(new Control[] { _btnChayDung, btnThemKhach, btnCaoDiem, _chkTuSinh, lblTanSuat, _nudTanSuat, _lblTocDo, _trkTocDo });
+            _chkAmThanh = new CheckBox { Text = "Bật âm thanh đóng/mở cửa thang", Location = new Point(12, 232), AutoSize = true, Checked = true };
+            _chkAmThanh.CheckedChanged += (s, e) => _amThanh.Bat = _chkAmThanh.Checked;
+
+            grpChay.Controls.AddRange(new Control[] { _btnChayDung, btnThemKhach, btnCaoDiem, _chkTuSinh, lblTanSuat, _nudTanSuat, _lblTocDo, _trkTocDo, _chkAmThanh });
             bangBen.Controls.Add(grpChay);
 
             // --- Thống kê ---
@@ -148,7 +154,8 @@ namespace MoPhongThangMay.GiaoDien
             _boDieuKhien = new BoDieuKhienThangMay(toaNha, (IThuatToanDieuKhien)_cboThuatToan.SelectedItem)
             {
                 TuSinhKhach = _chkTuSinh.Checked,
-                SoKhachMoiPhut = (double)_nudTanSuat.Value
+                SoKhachMoiPhut = (double)_nudTanSuat.Value,
+                BoAmThanh = _amThanh
             };
             _boDieuKhien.CoThongBao += ThemNhatKy;
             _khungMoPhong.BoDieuKhien = _boDieuKhien;
@@ -234,6 +241,7 @@ namespace MoPhongThangMay.GiaoDien
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             _boDinhThoi.Stop();
+            _amThanh.Dispose();
             base.OnFormClosing(e);
         }
     }

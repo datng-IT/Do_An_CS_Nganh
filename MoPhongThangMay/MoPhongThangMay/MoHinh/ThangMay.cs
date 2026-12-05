@@ -36,7 +36,22 @@ namespace MoPhongThangMay.MoHinh
         /// <summary>Vị trí theo đơn vị tầng (số thực, ví dụ 2.5 là giữa tầng 3 và tầng 4).</summary>
         public double ViTri { get; private set; }
         public HuongDi HuongDi { get; set; } = HuongDi.KhongCo;
-        public TrangThaiThang TrangThai { get; private set; } = TrangThaiThang.DungYen;
+        private TrangThaiThang _trangThai = TrangThaiThang.DungYen;
+
+        /// <summary>Phát ra mỗi khi trạng thái đổi: (thang, trạng thái cũ, trạng thái mới).</summary>
+        public event Action<ThangMay, TrangThaiThang, TrangThaiThang> DoiTrangThai;
+
+        public TrangThaiThang TrangThai
+        {
+            get => _trangThai;
+            private set
+            {
+                if (_trangThai == value) return;
+                var cu = _trangThai;
+                _trangThai = value;
+                DoiTrangThai?.Invoke(this, cu, value);
+            }
+        }
 
         /// <summary>Độ mở cửa: 0 = đóng hẳn, 1 = mở hẳn.</summary>
         public double DoMoCua { get; private set; }
