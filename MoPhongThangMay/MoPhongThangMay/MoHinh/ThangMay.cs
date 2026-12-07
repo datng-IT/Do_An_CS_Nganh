@@ -17,12 +17,13 @@ namespace MoPhongThangMay.MoHinh
         private readonly List<HanhKhach> _khach = new List<HanhKhach>();
         private double _demGiuCua;
 
-        public ThangMay(int ma, int soTang, int sucChua, double tocDo = 1.0)
+        public ThangMay(int ma, int soTang, int sucChua, double tocDo = 1.0, int tangBatDau = 0)
         {
             Ma = ma;
             SoTang = soTang;
             SucChua = sucChua;
             TocDo = tocDo;
+            ViTri = Math.Clamp(tangBatDau, 0, soTang - 1);   // giữ trong khoảng tầng hợp lệ
         }
 
         /// <summary>Sự kiện phát ra khi cửa vừa mở hẳn ở một tầng (để bộ điều khiển cho khách ra/vào).</summary>

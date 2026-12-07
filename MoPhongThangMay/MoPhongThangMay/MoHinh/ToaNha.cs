@@ -15,7 +15,11 @@
                 _cacTang.Add(new Tang(i));
 
             for (int i = 0; i < soThang; i++)
-                _cacThang.Add(new ThangMay(i + 1, soTang, sucChua));
+            {
+                // Rải đều: thang đầu ở tầng thấp nhất, thang cuối ở tầng cao nhất, các thang giữa cách đều nhau
+                int tangBatDau = soThang == 1 ? 0 : i * (soTang - 1) / (soThang - 1);
+                _cacThang.Add(new ThangMay(i + 1, soTang, sucChua, 1.0, tangBatDau));
+            }
         }
 
         public IReadOnlyList<Tang> CacTang => _cacTang;
