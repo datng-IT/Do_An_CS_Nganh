@@ -202,13 +202,13 @@ namespace MoPhongThangMay.MoHinh
             {
                 tangKe = (int)Math.Floor(ViTri + SaiSo) + 1;   // tầng kế tiếp phía trên
                 if (tangKe > TangCaoNhat) { ViTri = TangCaoNhat; TrangThai = TrangThaiThang.DungYen; return; }
-                if (ViTri + buoc < tangKe) { ViTri += buoc; TongQuangDuong += buoc; return; }
+                if (ViTri + buoc < tangKe - SaiSo) { ViTri += buoc; TongQuangDuong += buoc; return; }
             }
             else if (HuongDi == HuongDi.Xuong)
             {
                 tangKe = (int)Math.Ceiling(ViTri - SaiSo) - 1; // tầng kế tiếp phía dưới
                 if (tangKe < 0) { ViTri = 0; TrangThai = TrangThaiThang.DungYen; return; }
-                if (ViTri - buoc > tangKe) { ViTri -= buoc; TongQuangDuong += buoc; return; }
+                if (ViTri - buoc > tangKe + SaiSo) { ViTri -= buoc; TongQuangDuong += buoc; return; }
             }
             else
             {
